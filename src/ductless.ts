@@ -10,6 +10,8 @@ import { KUMO_LAG, KUMO_DEVICE_WAIT } from './settings';
 
 import { FanState, fanStateMap, fanPercentStep } from './fanState';
 
+import { alignCelsiusToFahrenheit, roundToFahrenheitAlignedCelsius } from './tempConversion';
+
 /*
  * Platform Accessory - Kumo 'ductless' accessory tested with a
  * Mitsubishi split-system heat pump (minisplit) Model MSZ-FH12NA coupled with a PAC-USWHS002-WF-2 WiFi module
@@ -447,22 +449,24 @@ export class KumoPlatformAccessory_ductless {
   private updateTargetHeaterCoolingThresholdTemperature() {
     // TargetHeaterCoolingThresholdTemperature
     let currentValue: number = <number>this.HeaterCooler.getCharacteristic(this.platform.Characteristic.CoolingThresholdTemperature).value;
-    if(this.accessory.context.device.sp_cool === undefined) {
-      currentValue = this.accessory.context.device.spCool;
-    } else {
-      currentValue = this.accessory.context.device.sp_cool;
-    }
+    const raw: number = this.accessory.context.device.sp_cool === undefined
+      ? this.accessory.context.device.spCool
+      : this.accessory.context.device.sp_cool;
+    currentValue = this.platform.config.fahrenheitCompat
+      ? alignCelsiusToFahrenheit(raw)
+      : raw;
     this.HeaterCooler.updateCharacteristic(this.platform.Characteristic.CoolingThresholdTemperature, currentValue);
   }
   
   private updateTargetHeaterHeatingThresholdTemperature() {
     // TargetHeaterHeatingThresholdTemperature
     let currentValue: number = <number>this.HeaterCooler.getCharacteristic(this.platform.Characteristic.HeatingThresholdTemperature).value;
-    if(this.accessory.context.device.sp_heat === undefined){
-      currentValue = this.accessory.context.device.spHeat;
-    } else {
-      currentValue = this.accessory.context.device.sp_heat;
-    }
+    const raw: number = this.accessory.context.device.sp_heat === undefined
+      ? this.accessory.context.device.spHeat
+      : this.accessory.context.device.sp_heat;
+    currentValue = this.platform.config.fahrenheitCompat
+      ? alignCelsiusToFahrenheit(raw)
+      : raw;
     this.HeaterCooler.updateCharacteristic(this.platform.Characteristic.HeatingThresholdTemperature, currentValue);
   }
   
@@ -470,9 +474,15 @@ export class KumoPlatformAccessory_ductless {
     // CurrentTemperature
     let currentValue: number = <number>this.HeaterCooler.getCharacteristic(this.platform.Characteristic.CurrentTemperature).value;
     if(this.accessory.context.device.roomTemp !== undefined) {
-      currentValue = this.accessory.context.device.roomTemp;
+      const raw = this.accessory.context.device.roomTemp;
+      currentValue = this.platform.config.fahrenheitCompat
+        ? alignCelsiusToFahrenheit(raw)
+        : raw;
     } else if(this.accessory.context.device.room_temp !== undefined) {
-      currentValue = this.accessory.context.device.room_temp;
+      const raw = this.accessory.context.device.room_temp;
+      currentValue = this.platform.config.fahrenheitCompat
+        ? alignCelsiusToFahrenheit(raw)
+        : raw;
     } else {
       // no valid target temperature reported from device
       this.platform.log.warn('%s: Unable to find current temp', this.accessory.displayName);
@@ -643,12 +653,14 @@ export class KumoPlatformAccessory_ductless {
 
   handleTargetHeaterCoolingThresholdTemperatureSet(value, callback) {
     const minCoolSetpoint: number = this.accessory.context.zoneTable.minCoolSetpoint;
-    
+
     if(value<minCoolSetpoint) {
       value = minCoolSetpoint;
     } else {
       this.platform.log.debug('spCool C:', value);
-      value = this.roundHalf(value);
+      value = this.platform.config.fahrenheitCompat
+        ? roundToFahrenheitAlignedCelsius(value)
+        : this.roundHalf(value);
       this.platform.log.debug('rounded to:', value);
     }
     this.HeaterCooler.updateCharacteristic(this.platform.Characteristic.CoolingThresholdTemperature, value);
@@ -673,7 +685,9 @@ export class KumoPlatformAccessory_ductless {
       value = maxHeatSetpoint;
     } else {
       this.platform.log.debug('spHeat C:', value);
-      value = this.roundHalf(value);
+      value = this.platform.config.fahrenheitCompat
+        ? roundToFahrenheitAlignedCelsius(value)
+        : this.roundHalf(value);
       this.platform.log.debug('rounded to:', value);
     }
     this.HeaterCooler.updateCharacteristic(this.platform.Characteristic.HeatingThresholdTemperature, value);

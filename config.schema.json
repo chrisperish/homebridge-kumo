@@ -27,6 +27,12 @@
             "type": "boolean",
             "required": false
         },
+        "fahrenheitCompat": {
+            "title": "Fahrenheit compatibility mode",
+            "description": "Align temperature values so Kumo app and Home app show the same °F. Enable only when your HomeKit region is set to Fahrenheit.",
+            "type": "boolean",
+            "required": false
+        },
         "options": {
             "title": "Feature Options",
             "type": "array",

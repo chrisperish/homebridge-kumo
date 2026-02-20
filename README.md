@@ -72,7 +72,7 @@ Special options are available by adding Feature Options, easily managable from t
 
 2. Issue #42. There have been reports of time out errors occuring when using other plugins specifically homebridge-wemo. If you encounter a time out error, please move homebridge-kumo to a seperate bridge.
 
-3. Issue #3. The temperature calculations used by Kumo and Homekit are not identical. As the temperature used on the backend is entirely in celcius both the Kumo app and Home apps convert these values to farenheit. There are some discrpencies in the calculation which will lead to temeperatures being incorrectly reported at certain values. 
+3. Issue #3. Fahrenheit display mismatch between Kumo app and HomeKit. The Kumo backend stores temperatures in Celsius; both apps independently convert to °F with slightly different rounding, so at certain values (e.g. 22.5 °C) the Kumo app shows 73 °F while HomeKit shows 72 °F. To fix this, enable the "Fahrenheit compatibility mode" option in the plugin settings (`fahrenheitCompat: true`). This aligns all temperatures to the nearest integer °F before passing them to HomeKit, ensuring both apps agree. Leave this option disabled if your HomeKit region is set to Celsius.
 
 ## Credits
 This plugin used many cues from [homebridge-myq2](https://github.com/hjdhjd/homebridge-myq2/) for plugin structure and [homebridge-kumo](https://github.com/mikaelnelson/homebridge-kumo) for getting started with the Kumo API. In v.1.1, I have incorporated information from [pykumo](https://github.com/dlarrick/pykumo) and [homebridge-kumo-local](https://github.com/monteroman/homebridge-kumo-local) to allow direct IP and *rapid* control of devices on the network. 

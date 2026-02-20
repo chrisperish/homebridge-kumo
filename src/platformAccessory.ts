@@ -8,6 +8,8 @@ import { KumoHomebridgePlatform } from './platform';
 
 import { KUMO_LAG, KUMO_DEVICE_WAIT } from './settings';
 
+import { alignCelsiusToFahrenheit, roundToFahrenheitAlignedCelsius } from './tempConversion';
+
 /*
  * Platform Accessory
  * An instance of this class is created for each accessory your platform registers
@@ -342,14 +344,20 @@ export class KumoPlatformAccessory {
     let currentValue: number = <number>this.Thermostat.getCharacteristic(this.platform.Characteristic.CurrentTemperature).value;
     if(this.accessory.context.device.roomTemp !== undefined &&
         this.accessory.context.device.roomTemp !== null) {
-      this.platform.log.debug('%s: CurrentTemperature = %s', 
-        this.accessory.displayName, this.accessory.context.device.roomTemp);
-      currentValue = this.accessory.context.device.roomTemp;
+      const raw = this.accessory.context.device.roomTemp;
+      currentValue = this.platform.config.fahrenheitCompat
+        ? alignCelsiusToFahrenheit(raw)
+        : raw;
+      this.platform.log.debug('%s: CurrentTemperature = %s',
+        this.accessory.displayName, currentValue);
     } else if(this.accessory.context.device.room_temp_a !== undefined &&
         this.accessory.context.device.room_temp_a !== null) {
-      this.platform.log.debug('%s: CurrentTemperature = %s', 
-        this.accessory.displayName, this.accessory.context.device.room_temp_a);
-      currentValue = this.accessory.context.device.room_temp_a;
+      const raw = this.accessory.context.device.room_temp_a;
+      currentValue = this.platform.config.fahrenheitCompat
+        ? alignCelsiusToFahrenheit(raw)
+        : raw;
+      this.platform.log.debug('%s: CurrentTemperature = %s',
+        this.accessory.displayName, currentValue);
     } else {
       // temperature not reported from device
       this.platform.log.warn('%s: Unable to find current temp', this.accessory.displayName);
@@ -526,7 +534,9 @@ export class KumoPlatformAccessory {
   handleTargetTemperatureSet(value, callback) {
     //const minCoolSetpoint: number = this.accessory.context.zoneTable.minCoolSetpoint;
    
-    value = this.roundHalf(value);
+    value = this.platform.config.fahrenheitCompat
+      ? roundToFahrenheitAlignedCelsius(value)
+      : this.roundHalf(value);
     this.Thermostat.updateCharacteristic(this.platform.Characteristic.TargetTemperature, value);
 
     const command: Record<string, unknown> = {'set_temp_a':value};
